@@ -16,10 +16,38 @@ without breaking any of your tools.
 
 from __future__ import absolute_import
 
-from . import version
-import getpass
 import os
 
+from . import version
+from .error import (
+    PyblishError,
+    CollectionError,
+    ValidationError,
+    ExtractionError,
+    IntegrationError,
+    NoInstancesError
+)
+from .lib import (
+    log,
+    emit,
+    main_package_path as __main_package_path
+)
+from .logic import (
+    plugins_by_family,
+    plugins_by_host,
+    plugins_by_instance,
+    plugins_by_targets,
+    instances_by_plugin,
+    register_test,
+    deregister_test,
+    registered_test,
+
+    register_gui,
+    registered_guis,
+    deregister_gui,
+
+    default_test as __default_test,
+)
 from .plugin import (
     Context,
     Instance,
@@ -70,11 +98,6 @@ from .plugin import (
     deregister_plugin_path,
     deregister_all_paths,
 
-    register_service,
-    deregister_service,
-    deregister_all_services,
-    registered_services,
-
     register_callback,
     deregister_callback,
     deregister_all_callbacks,
@@ -92,47 +115,6 @@ from .plugin import (
     current_host,
 )
 
-from .lib import (
-    log,
-    time as __time,
-    emit,
-    main_package_path as __main_package_path
-)
-
-from .logic import (
-    plugins_by_family,
-    plugins_by_host,
-    plugins_by_instance,
-    plugins_by_targets,
-    instances_by_plugin,
-    register_test,
-    deregister_test,
-    registered_test,
-
-    register_gui,
-    registered_guis,
-    deregister_gui,
-
-    default_test as __default_test,
-)
-
-from .error import (
-    PyblishError,
-    SelectionError,
-    ValidationError,
-    ExtractionError,
-    ConformError,
-    NoInstancesError
-)
-
-from .compat import (
-    deregister_all,
-    sort,
-    Selector,
-    Conformer,
-    format_filename,
-)
-
 
 def __init__():
     """Initialise Pyblish
@@ -141,12 +123,6 @@ def __init__():
     hosts and tests. It is idempotent and thread-safe.
 
     """
-
-    # Register default services
-    register_service("time", __time)
-    register_service("user", getpass.getuser())
-    register_service("context", None)
-    register_service("instance", None)
 
     # Register default host
     register_host("python")
@@ -191,12 +167,10 @@ __all__ = [
     "Category",
     "Separator",
 
-    # SVEC plug-ins
+    # CVEI plug-ins
     "Collector",
-    "Selector",
     "Validator",
     "Extractor",
-    "Conformer",
     "Integrator",
 
     "ContextPlugin",
@@ -224,15 +198,15 @@ __all__ = [
     "deregister_all_plugins",
     "registered_plugins",
 
-    "register_service",
-    "deregister_service",
-    "deregister_all_services",
-    "registered_services",
-
     "register_callback",
     "deregister_callback",
     "deregister_all_callbacks",
     "registered_callbacks",
+
+    "register_discovery_filter",
+    "deregister_discovery_filter",
+    "deregister_all_discovery_filters",
+    "registered_discovery_filters",
 
     "register_plugin_path",
     "deregister_plugin_path",
@@ -249,6 +223,7 @@ __all__ = [
     "plugins_by_family",
     "plugins_by_host",
     "plugins_by_instance",
+    "plugins_by_targets",
     "instances_by_plugin",
 
     "current_target",
@@ -258,7 +233,6 @@ __all__ = [
     "deregister_all_targets",
 
     "sort_plugins",
-    "format_filename",
     "current_host",
     "sort_plugins",
 
@@ -270,13 +244,9 @@ __all__ = [
 
     # Exceptions
     "PyblishError",
-    "SelectionError",
+    "CollectionError",
     "ValidationError",
     "ExtractionError",
-    "ConformError",
+    "IntegrationError",
     "NoInstancesError",
-
-    # Compatibility
-    "deregister_all",
-    "sort",
 ]

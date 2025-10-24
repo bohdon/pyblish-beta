@@ -239,7 +239,7 @@ def plugins_by_host(plugins, host):
 
 
 def plugins_by_targets(plugins, targets):
-    """Reutrn compatible plugins `plugins` to targets `targets`
+    """Return compatible plugins `plugins` to targets `targets`
 
     Arguments:
         plugins (list): List of plugins

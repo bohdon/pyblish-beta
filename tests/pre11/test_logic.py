@@ -158,7 +158,7 @@ def test_wildcard_plugins():
     """Wildcard plugins process instances without family"""
     context = pyblish.plugin.Context()
 
-    plugin = pyblish.plugin.discover(type="selectors")[0]
+    plugin = pyblish.plugin.discover()[0]
     iterator = pyblish.logic.process(
         func=pyblish.plugin.process,
         plugins=[plugin],
@@ -323,8 +323,7 @@ def test_selection_appends():
 
     for result in pyblish.logic.process(
             func=pyblish.plugin.process,
-            plugins=pyblish.plugin.discover(
-                'selectors', regex='SelectInstances$'),
+            plugins=pyblish.plugin.discover(),
             context=context):
         assert_equals(result.get("error"), None)
 
@@ -518,7 +517,7 @@ def test_instances_by_plugin():
         inst.set_data('family', value=family)
         inst.set_data('host', value='python')
 
-    plugins = pyblish.plugin.discover('validators')
+    plugins = pyblish.plugin.discover()
     plugins_dict = dict()
 
     for plugin in plugins:
@@ -532,53 +531,6 @@ def test_instances_by_plugin():
     # This plugin is only compatible with
     # the family is "TestInstance1"
     assert compatible[0].name == 'TestInstance1'
-
-
-@with_setup(setup_empty, teardown)
-def test_repair():
-    """Repairing works well"""
-
-    _data = {}
-
-    class SelectInstance(pyblish.api.Selector):
-        def process_context(self, context):
-            context.create_instance("MyInstance")
-
-    class ValidateInstance(pyblish.api.Validator):
-        def process_instance(self, instance):
-            _data["broken"] = True
-            assert False, "Broken"
-
-        def repair_instance(self, instance):
-            _data["broken"] = False
-
-    context = pyblish.api.Context()
-
-    results = list()
-    for result in pyblish.logic.process(
-            func=pyblish.plugin.process,
-            plugins=[SelectInstance, ValidateInstance],
-            context=context):
-
-        if isinstance(result, pyblish.logic.TestFailed):
-            assert str(result) == "Broken"
-
-        results.append(result)
-
-    assert_true(_data["broken"])
-
-    repair = list()
-    for result in results:
-        if result["error"]:
-            repair.append(result["plugin"])
-
-    for result in pyblish.logic.process(
-            func=pyblish.plugin.repair,
-            plugins=repair,
-            context=context):
-        print(result)
-
-    assert_false(_data["broken"])
 
 
 @with_setup(lib.setup_empty, lib.teardown)

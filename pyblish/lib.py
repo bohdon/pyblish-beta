@@ -259,7 +259,7 @@ def emit(signal, **kwargs):
 
     Example:
         >>> import sys
-        >>> from . import plugin
+        >>> from pyblish import plugin
         >>> plugin.register_callback(
         ...   "mysignal", lambda data: sys.stdout.write(str(data)))
         ...

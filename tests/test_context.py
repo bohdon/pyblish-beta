@@ -3,6 +3,7 @@
 import os
 
 # Local library
+import pyblish.api
 import pyblish.lib
 import pyblish.plugin
 
@@ -80,14 +81,6 @@ def test_in():
     instance = context.create_instance("MyInstance")
     assert instance.id in context
     assert "NotExist" not in context
-
-
-def test_add_to_context():
-    """Adding to Context is deprecated, but still works"""
-    context = pyblish.api.Context()
-    instance = pyblish.api.Instance("MyInstance")
-    context.add(instance)
-    context.remove(instance)
 
 
 @raises(KeyError)

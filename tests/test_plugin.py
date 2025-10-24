@@ -215,19 +215,6 @@ class NotDiscoverable(pyblish.api.Plugin):
         assert "Discoverable" in plugins
         assert "NotDiscoverable" not in plugins
 
-
-@with_setup(lib.setup_empty, lib.teardown)
-def test_repair_context_backwardscompat():
-    """Plug-ins with repair-context are reprogrammed appropriately"""
-
-    class ValidateInstances(pyblish.api.Validator):
-        def repair_context(self, context):
-            pass
-
-    assert hasattr(ValidateInstances, "repair")
-    assert not hasattr(ValidateInstances, "repair_context")
-
-
 @with_setup(lib.setup_empty, lib.teardown)
 def test_unique_logger():
     """A unique logger is applied to every plug-in"""

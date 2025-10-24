@@ -10,6 +10,8 @@ with "validate" and ends with ".py"
 
 """
 
+from __future__ import annotations
+
 # Standard library
 import os
 import sys
@@ -20,6 +22,7 @@ import inspect
 import warnings
 import contextlib
 import uuid
+from typing import Type
 
 # Local library
 from . import (
@@ -36,11 +39,6 @@ from . import (
 
 from . import lib
 from .vendor import iscompatible, six
-
-if six.PY2:
-    get_arg_spec = inspect.getargspec
-else:
-    get_arg_spec = inspect.getfullargspec
 
 log = logging.getLogger("pyblish.plugin")
 
@@ -92,7 +90,7 @@ class Provider():
 
     @classmethod
     def args(cls, func):
-        return [a for a in get_arg_spec(func)[0]
+        return [a for a in inspect.getfullargspec(func)[0]
                 if a not in ("self", "cls")]
 
     def invoke(self, func):
@@ -135,24 +133,13 @@ def evaluate_pre11(plugin):
         plugin.process = plugin.process_instance
         del(plugin.process_instance)
 
-    # Repair is deprecated
-    if hasattr(plugin, "repair_context"):
-        plugin.__pre11__ = True
-        plugin.repair = plugin.repair_context
-        del(plugin.repair_context)
-
-    if hasattr(plugin, "repair_instance"):
-        plugin.__pre11__ = True
-        plugin.repair = plugin.repair_instance
-        del(plugin.repair_instance)
-
 
 def evaluate_enabledness(plugin):
     """Deterimine whether the plug-in supports Context/Instance"""
     plugin.__contextEnabled__ = False
     plugin.__instanceEnabled__ = False
 
-    args_ = get_arg_spec(plugin.process).args
+    args_ = inspect.getfullargspec(plugin.process).args
 
     if "instance" in args_:
         plugin.__instanceEnabled__ = True
@@ -282,10 +269,6 @@ class Plugin():
 
         pass
 
-    def repair(self):
-        """DEPRECATED"""
-        pass
-
 
 class Collector(Plugin):
     """Parse a given working scene for available Instances"""
@@ -319,7 +302,7 @@ IntegratorOrder = 3
 
 def validate_argument_signature(plugin):
     """Ensure plug-in processes either 'instance' or 'context'"""
-    if not any(arg in get_arg_spec(plugin.process).args
+    if not any(arg in inspect.getfullargspec(plugin.process).args
                for arg in ("instance", "context")):
         plugin.__invalidSignature__ = True
 
@@ -617,59 +600,7 @@ def __implicit_process(plugin, context, instance=None, action=None):
 
     context.data["results"].append(result)
 
-    # Backwards compatibility
-    result["asset"] = instance  # Deprecated key
-
     return result
-
-
-def repair(plugin, context, instance=None):
-    """Produce single result from repairing"""
-
-    import time
-
-    if "results" not in context.data:
-        context.data["results"] = list()
-
-    result = {
-        "success": False,
-        "plugin": plugin,
-        "instance": instance,
-        "error": None,
-        "records": list(),
-        "duration": None
-    }
-
-    plugin = plugin()
-
-    records = list()
-    handler = lib.MessageHandler(records)
-
-    provider = Provider()
-    provider.inject("context", context)
-    provider.inject("instance", instance)
-
-    __start = time.time()
-
-    try:
-        with logger(handler):
-            provider.invoke(plugin.repair)
-            result["success"] = True
-    except Exception as error:
-        lib.extract_traceback(error)
-        result["error"] = error
-
-    __end = time.time()
-
-    for record in records:
-        result["records"].append(record)
-
-    result["duration"] = (__end - __start) * 1000  # ms
-
-    context.data["results"].append(result)
-
-    return result
-
 
 class _Dict(dict):
     """Temporary object during transition from set_data to data dictionary"""
@@ -993,49 +924,6 @@ def deregister_all_plugins():
     _registered_plugins.clear()
 
 
-@lib.deprecated
-def register_service(name, obj):
-    """Register a new service
-
-    Arguments:
-        name (str): Name of service
-        obj (any): Any object
-
-    """
-
-    _registered_services[name] = obj
-
-
-@lib.deprecated
-def deregister_service(name):
-    """De-register an existing service by name
-
-    Arguments:
-        name (str): Name of service
-
-    """
-
-    _registered_services.pop(name)
-
-
-@lib.deprecated
-def deregister_all_services():
-    """De-register all existing services"""
-    _registered_services.clear()
-
-
-@lib.deprecated
-def registered_services():
-    """Return the currently registered services as a dictionary
-
-    .. note:: This returns a copy of the registered paths
-        and can therefore not be modified directly.
-
-    """
-
-    return _registered_services.copy()
-
-
 def register_plugin_path(path):
     """Plug-ins are looked up at run-time from directories registered here
 
@@ -1298,7 +1186,7 @@ def plugin_paths():
     return paths
 
 
-def discover(type=None, regex=None, paths=None):
+def discover(paths=None):
     """Find and return available plug-ins
 
     This function looks for files within paths registered via
@@ -1310,25 +1198,10 @@ def discover(type=None, regex=None, paths=None):
     "$validator_*^" for plug-ins of type Validator.
 
     Arguments:
-        type (str, optional): !DEPRECATED! Only return plugins of
-            specified type. E.g. validators, extractors. In None is specified,
-            return all plugins. Available options are "selectors", validators",
-            "extractors", "conformers", "collectors" and "integrators".
-        regex (str, optional): Limit results to those matching `regex`.
-            Matching is done on classes, as opposed to
-            filenames, due to a file possibly hosting
-            multiple plugins.
         paths (list, optional): Paths to discover plug-ins from.
             If no paths are provided, all paths are searched.
 
     """
-
-    if type is not None:
-        warnings.warn("type argument has been deprecated and does nothing")
-
-    if regex is not None:
-        warnings.warn("discover(): regex argument "
-                      "has been deprecated and does nothing")
 
     plugins = dict()
     plugin_names = []
